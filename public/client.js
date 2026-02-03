@@ -1,86 +1,71 @@
 const socket = io();
-const container = document.getElementById('main-container');
+
+// DOM
 const loginScreen = document.getElementById('login-screen');
 const gameScreen = document.getElementById('game-screen');
-const tapZone = document.getElementById('tap-zone');
-const statusText = document.getElementById('status-text');
-const myBar = document.getElementById('my-bar');
-const deadScreen = document.getElementById('dead-screen');
-const winScreen = document.getElementById('win-screen');
+const resultScreen = document.getElementById('result-screen');
+const container = document.getElementById('game-container');
 
-let isDead = false;
+const minSpan = document.getElementById('min-val');
+const maxSpan = document.getElementById('max-val');
+const statusMsg = document.getElementById('status-msg');
+const guessInput = document.getElementById('guess-input');
+const submitBtn = document.getElementById('submit-btn');
 
-// 加入遊戲
+let myName = '';
+
+// 1. 登入
 document.getElementById('join-btn').addEventListener('click', () => {
-    const name = document.getElementById('username').value;
-    if(name) {
-        socket.emit('join-game', name);
+    const input = document.getElementById('username').value;
+    if (input) {
+        myName = input;
         loginScreen.style.display = 'none';
         gameScreen.style.display = 'flex';
     }
 });
 
-// 燈號改變 (視覺核心)
-socket.on('light-change', (color) => {
-    if(isDead) return;
-    container.classList.remove('bg-green', 'bg-red');
+// 2. 監聽：遊戲更新 (範圍變更)
+socket.on('game-update', (data) => {
+    // 恢復正常畫面
+    container.classList.remove('exploded');
+    resultScreen.style.display = 'none';
+    if(myName) gameScreen.style.display = 'flex';
 
-    if(color === 'GREEN') {
-        container.classList.add('bg-green');
-        statusText.innerText = "跑！";
-        tapZone.innerText = "快點！！！";
-    } else {
-        container.classList.add('bg-red');
-        statusText.innerText = "停！";
-        tapZone.innerText = "不准動";
-        // 震動一下提醒
-        if(navigator.vibrate) navigator.vibrate(200);
-    }
+    // 更新數值
+    minSpan.innerText = data.min;
+    maxSpan.innerText = data.max;
+    statusMsg.innerText = data.msg;
+
+    // 清空輸入框
+    guessInput.value = '';
 });
 
-// 點擊事件 (支援觸控與滑鼠)
-function handleTap(e) {
-    e.preventDefault(); 
-    if(isDead) return;
-    
-    // 按壓動畫
-    tapZone.style.transform = "scale(0.95)";
-    setTimeout(() => tapZone.style.transform = "scale(1)", 50);
+// 3. 送出猜測
+submitBtn.addEventListener('click', sendGuess);
 
-    socket.emit('player-move');
+function sendGuess() {
+    const val = guessInput.value;
+    if (!val) return;
+    socket.emit('player-guess', { name: myName, number: val });
 }
-tapZone.addEventListener('touchstart', handleTap);
-tapZone.addEventListener('mousedown', handleTap);
 
-// 更新進度
-socket.on('progress-update', (percent) => {
-    myBar.style.width = percent + '%';
+// 4. 監聽：爆炸了！
+socket.on('game-over', (data) => {
+    // 震動特效
+    if (navigator.vibrate) navigator.vibrate([500, 100, 500]);
+    
+    // 背景變紅
+    container.classList.add('exploded');
+    
+    // 切換到結果頁
+    gameScreen.style.display = 'none';
+    resultScreen.style.display = 'block';
+    
+    document.getElementById('loser-name').innerText = `💥 ${data.loser} 引爆了炸彈！`;
+    document.getElementById('bomb-reveal').innerText = data.bomb;
 });
 
-// 淘汰
-socket.on('you-died', () => {
-    isDead = true;
-    container.classList.remove('bg-green', 'bg-red');
-    container.classList.add('bg-dead');
-    deadScreen.style.display = 'flex';
-    if(navigator.vibrate) navigator.vibrate([500, 200, 500]);
-});
-
-// 勝利
-socket.on('player-finished', (p) => {
-    if(p.id === socket.id) {
-        winScreen.style.display = 'flex';
-    }
-});
-
-// 重置
-socket.on('game-reset', () => {
-    isDead = false;
-    container.classList.remove('bg-green', 'bg-red', 'bg-dead');
-    deadScreen.style.display = 'none';
-    winScreen.style.display = 'none';
-    myBar.style.width = '0%';
-    statusText.innerText = "準備";
-    loginScreen.style.display = 'none'; 
-    gameScreen.style.display = 'flex';
+// 5. 錯誤提示
+socket.on('error-msg', (msg) => {
+    alert(msg);
 });

@@ -3,39 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>123 木頭人</title>
+    <title>幸運數字炸彈</title>
     <link rel="stylesheet" href="style.css">
     <script src="/socket.io/socket.io.js"></script>
 </head>
 <body>
-    <div id="main-container" class="container">
+    <div class="container" id="game-container">
         
         <div id="login-screen">
-            <h1>🚦 木頭人</h1>
-            <p>綠燈狂點，紅燈停手</p>
-            <input type="text" id="username" placeholder="輸入名字">
-            <button class="btn-primary" id="join-btn">加入遊戲</button>
+            <h1>💣 數字炸彈</h1>
+            <input type="text" id="username" placeholder="輸入暱稱" style="font-size:1.5rem;">
+            <button class="btn-bomb" id="join-btn">加入遊戲</button>
         </div>
 
         <div id="game-screen" style="display: none;">
-            <div id="status-text" class="status-text">準備</div>
+            <div id="status-msg" class="status-msg">等待開始...</div>
             
-            <div class="progress-box">
-                <div id="my-bar" class="progress-bar"></div>
+            <div class="range-display">
+                <span id="min-val">0</span> ~ <span id="max-val">100</span>
             </div>
 
-            <div id="tap-zone" class="tap-area">點擊奔跑</div>
+            <input type="number" id="guess-input" placeholder="?" inputmode="numeric">
+            
+            <button class="btn-bomb" id="submit-btn">送出數字</button>
         </div>
 
-        <div id="dead-screen" class="overlay" style="display: none;">
-            <div class="text-dead">💀 淘汰</div>
-            <p>紅燈時動了！</p>
+        <div id="result-screen" style="display: none;">
+            <div class="boom-text">BOOM!</div>
+            <h2 id="loser-name" style="color: yellow;"></h2>
+            <p>炸彈數字是: <span id="bomb-reveal" style="font-size: 2rem;"></span></p>
+            <p>請等待下一局...</p>
         </div>
 
-        <div id="win-screen" class="overlay" style="display: none;">
-            <div class="text-win">🏆 抵達終點</div>
-            <p>請等待排名...</p>
-        </div>
     </div>
     <script src="client.js"></script>
 </body>
